@@ -1,5 +1,6 @@
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import makeStyles from '@mui/styles/makeStyles';
 import {
   IconButton, Tooltip, Avatar, ListItemAvatar, ListItemText, ListItemButton,
@@ -11,10 +12,12 @@ import BatteryCharging60Icon from '@mui/icons-material/BatteryCharging60';
 import Battery20Icon from '@mui/icons-material/Battery20';
 import BatteryCharging20Icon from '@mui/icons-material/BatteryCharging20';
 import ErrorIcon from '@mui/icons-material/Error';
+// import GarageIcon from '@mui/icons-material/Garage';
+import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import moment from 'moment';
-import { devicesActions } from '../store';
+import { devicesActions, replayActions } from '../store';
 import {
-  formatAlarm, formatBoolean, formatPercentage, formatStatus, getStatusColor,
+  formatAlarm, formatPercentage, formatStatus, getStatusColor,
 } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { mapIconKey, mapIcons } from '../map/core/preloadImages';
@@ -45,9 +48,13 @@ const useStyles = makeStyles((theme) => ({
   neutral: {
     color: theme.palette.colors.neutral,
   },
+  blue: {
+    color: theme.palette.colors.blue,
+  },
 }));
 
 const DeviceRow = ({ data, index, style }) => {
+  const navigate = useNavigate();
   const classes = useStyles();
   const dispatch = useDispatch();
   const t = useTranslation();
@@ -88,11 +95,92 @@ const DeviceRow = ({ data, index, style }) => {
     );
   };
 
+  const getTimeSince = (time) => {
+    if (!time) {
+      return 'Time not available';
+    }
+    const timestamp = new Date(time);
+    const currentTime = new Date().getTime();
+    const timeDifference = currentTime - timestamp;
+
+    const secondsInAMinute = 60;
+    const minutesInAnHour = 60;
+    const hoursInADay = 24;
+    const secondsInAnHour = secondsInAMinute * minutesInAnHour;
+    const secondsInADay = secondsInAnHour * hoursInADay;
+
+    let timeSince;
+
+    if (timeDifference < secondsInAMinute * 1000) {
+      timeSince = `${Math.round(timeDifference / 1000)} Seconds`;
+    } else if (timeDifference < secondsInAnHour * 1000) {
+      timeSince = `${Math.round(timeDifference / (1000 * secondsInAMinute))} Minutes`;
+    } else if (timeDifference < secondsInADay * 1000) {
+      timeSince = `${Math.round(timeDifference / (1000 * secondsInAnHour))} Hours`;
+    } else {
+      timeSince = `${Math.round(timeDifference / (1000 * secondsInADay))} Days`;
+    }
+
+    return `Since ${timeSince}`;
+  };
+
+  const handleDoubleClick = () => {
+    dispatch(replayActions.setToday());
+    navigate('/replay');
+  };
+
+  const getEngineStatus = () => {
+    const { engineStatus } = item.attributes;
+    if (engineStatus === false) {
+      return 'Engine: Killed';
+    }
+
+    return `${t('positionIgnition')}: ${position.attributes.ignition ? 'On' : 'Off'}`;
+  };
+
+  const getEngineStyle = () => {
+    const { engineStatus } = item.attributes;
+    if (engineStatus === false) {
+      return classes.negative;
+    }
+    return position.attributes.ignition ? classes.positive : classes.neutral;
+  };
+
+  const getMotionTitle = () => {
+    const { ignition, motion } = position.attributes;
+
+    let title = '';
+
+    if (motion && ignition) {
+      title = `Moving: ${getTimeSince(item.attributes.motionTime)}`;
+    } else if (ignition) {
+      title = `Idle: ${getTimeSince(item.attributes.motionTime)}`;
+    } else {
+      title = `Stopped: ${getTimeSince(item.attributes.motionTime)}`;
+    }
+
+    return title;
+  };
+
+  const getMotionStyle = () => {
+    const { ignition, motion } = position.attributes;
+
+    if (motion && ignition) {
+      return classes.positive;
+    // eslint-disable-next-line no-else-return
+    } else if (ignition) {
+      return classes.blue;
+    } else {
+      return classes.negative;
+    }
+  };
+
   return (
     <div style={style}>
       <ListItemButton
         key={item.id}
         onClick={() => dispatch(devicesActions.select(item.id))}
+        onDoubleClick={handleDoubleClick}
         disabled={!admin && item.disabled}
       >
         <ListItemAvatar>
@@ -108,7 +196,27 @@ const DeviceRow = ({ data, index, style }) => {
         />
         {position && (
           <>
+            <Tooltip title={getMotionTitle()}>
+              <IconButton size="small">
+                <DirectionsCarIcon fontSize="small" className={getMotionStyle()} />
+              </IconButton>
+            </Tooltip>
+            {/* {item.motionState && (
+              <Tooltip title={`Moving: ${getTimeSince(item.attributes.motionTime)}`}>
+                <IconButton size="small">
+                  <DirectionsCarIcon fontSize="small" className={classes.positive} />
+                </IconButton>
+              </Tooltip>
+            )}
+            {item.motionState !== null && item.motionState === false && (
+              <Tooltip title={`Stopped: ${getTimeSince(item.attributes.motionTime)}`}>
+                <IconButton size="small">
+                  <GarageIcon fontSize="small" className={classes.neutral} />
+                </IconButton>
+              </Tooltip>
+            )} */}
             {position.attributes.hasOwnProperty('alarm') && (
+              // Icon Alarm
               <Tooltip title={`${t('eventAlarm')}: ${formatAlarm(position.attributes.alarm, t)}`}>
                 <IconButton size="small">
                   <ErrorIcon fontSize="small" className={classes.negative} />
@@ -116,17 +224,15 @@ const DeviceRow = ({ data, index, style }) => {
               </Tooltip>
             )}
             {position.attributes.hasOwnProperty('ignition') && (
-              <Tooltip title={`${t('positionIgnition')}: ${formatBoolean(position.attributes.ignition, t)}`}>
+              // Icon Ignition
+              <Tooltip title={getEngineStatus()}>
                 <IconButton size="small">
-                  {position.attributes.ignition ? (
-                    <EngineIcon width={20} height={20} className={classes.positive} />
-                  ) : (
-                    <EngineIcon width={20} height={20} className={classes.neutral} />
-                  )}
+                  <EngineIcon width={20} height={20} className={getEngineStyle()} />
                 </IconButton>
               </Tooltip>
             )}
             {position.attributes.hasOwnProperty('batteryLevel') && (
+              // Icon Battery
               <Tooltip title={`${t('positionBatteryLevel')}: ${formatPercentage(position.attributes.batteryLevel)}`}>
                 <IconButton size="small">
                   {position.attributes.batteryLevel > 70 ? (

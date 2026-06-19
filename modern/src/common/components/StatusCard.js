@@ -27,7 +27,7 @@ import PendingIcon from '@mui/icons-material/Pending';
 import { useTranslation } from './LocalizationProvider';
 import RemoveDialog from './RemoveDialog';
 import PositionValue from './PositionValue';
-import { useDeviceReadonly, useRestriction } from '../util/permissions';
+import { useDeviceReadonly, useRestriction, useAdministrator } from '../util/permissions';
 import usePositionAttributes from '../attributes/usePositionAttributes';
 import { devicesActions } from '../../store';
 import { useCatch, useCatchCallback } from '../../reactHelper';
@@ -36,6 +36,7 @@ import { useAttributePreference } from '../util/preferences';
 const useStyles = makeStyles((theme) => ({
   card: {
     width: theme.dimensions.popupMaxWidth,
+    borderRadius: 0,
   },
   media: {
     height: theme.dimensions.popupImageHeight,
@@ -77,19 +78,18 @@ const useStyles = makeStyles((theme) => ({
   actions: {
     justifyContent: 'space-between',
   },
-  root: ({ desktopPadding }) => ({
+  root: () => ({
     position: 'fixed',
     zIndex: 5,
-    left: '50%',
     [theme.breakpoints.up('md')]: {
-      left: `calc(50% + ${desktopPadding} / 2)`,
-      bottom: theme.spacing(3),
+      right: theme.spacing(1),
+      bottom: theme.spacing(1),
     },
     [theme.breakpoints.down('md')]: {
       left: '50%',
+      transform: 'translateX(-50%)',
       bottom: `calc(${theme.spacing(3)} + ${theme.dimensions.bottomBarHeight}px)`,
     },
-    transform: 'translateX(-50%)',
   }),
 }));
 
@@ -109,6 +109,7 @@ const StatusRow = ({ name, content }) => {
 };
 
 const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPadding = 0 }) => {
+  const admin = useAdministrator();
   const classes = useStyles({ desktopPadding });
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -140,6 +141,10 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
     setRemoving(false);
   });
 
+  const handleNotifications = useCatchCallback(async () => {
+    navigate('reports/notifications');
+  });
+
   const handleGeofence = useCatchCallback(async () => {
     const newItem = {
       name: '',
@@ -164,7 +169,7 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
     } else {
       throw Error(await response.text());
     }
-  }, [navigate]);
+  }, [navigate, position]);
 
   return (
     <div className={classes.root}>
@@ -207,7 +212,7 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
                     {positionItems.split(',').filter((key) => position.hasOwnProperty(key) || position.attributes.hasOwnProperty(key)).map((key) => (
                       <StatusRow
                         key={key}
-                        name={positionAttributes[key].name}
+                        name={positionAttributes.hasOwnProperty(key) ? positionAttributes[key].name : key}
                         content={(
                           <PositionValue
                             position={position}
@@ -265,6 +270,7 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
           <MenuItem component="a" target="_blank" href={`https://www.google.com/maps/search/?api=1&query=${position.latitude}%2C${position.longitude}`}>{t('linkGoogleMaps')}</MenuItem>
           <MenuItem component="a" target="_blank" href={`http://maps.apple.com/?ll=${position.latitude},${position.longitude}`}>{t('linkAppleMaps')}</MenuItem>
           <MenuItem component="a" target="_blank" href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${position.latitude}%2C${position.longitude}&heading=${position.course}`}>{t('linkStreetView')}</MenuItem>
+          { admin && <MenuItem onClick={handleNotifications}>Notifications</MenuItem> }
         </Menu>
       )}
       <RemoveDialog

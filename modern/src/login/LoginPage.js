@@ -9,6 +9,8 @@ import LockOpenIcon from '@mui/icons-material/LockOpen';
 import { useTheme } from '@mui/material/styles';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+// eslint-disable-next-line camelcase
+import jwt_decode from 'jwt-decode';
 import { sessionActions } from '../store';
 import { useLocalization, useTranslation } from '../common/components/LocalizationProvider';
 import LoginLayout from './LoginLayout';
@@ -16,6 +18,8 @@ import usePersistedState from '../common/util/usePersistedState';
 import { handleLoginTokenListeners, nativeEnvironment, nativePostMessage } from '../common/components/NativeInterface';
 import LogoImage from './LogoImage';
 import { useCatch } from '../reactHelper';
+
+const DEFAULT_PASSWORD = 'raxorubia';
 
 const useStyles = makeStyles((theme) => ({
   options: {
@@ -129,6 +133,97 @@ const LoginPage = () => {
     return () => handleLoginTokenListeners.delete(listener);
   }, []);
 
+  // const updateUser = async (user) => {
+  //   user.deviceLimit = 1;
+  //   user.userLimit = 0;
+  //   user.expirationTime = moment().add(6, 'months').toISOString();
+  //   await fetch(`/api/users/${user.id}`, {
+  //     method: 'PUT',
+  //     headers: { 'Content-Type': 'application/json' },
+  //     body: JSON.stringify(user),
+  //   });
+  // };
+
+  const relogin = async (usr) => {
+    try {
+      const response = await fetch('/api/session', {
+        method: 'POST',
+        body: new URLSearchParams(`email=${encodeURIComponent(usr.email)}&password=${encodeURIComponent(DEFAULT_PASSWORD)}`),
+      });
+      if (response.ok) {
+        const user = await response.json();
+        generateLoginToken();
+        // await updateUser(user);
+        dispatch(sessionActions.updateUser(user));
+        navigate('/');
+      } else {
+        throw Error(await response.text());
+      }
+    } catch (error) {
+      setFailed(true);
+      setPassword('');
+    }
+  };
+
+  const createNewAccount = async (user) => {
+    const response = await fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: user.name,
+        email: user.email,
+        password: DEFAULT_PASSWORD,
+      }),
+    });
+    if (response.ok) {
+      relogin(user);
+    } else {
+      throw Error(await response.text());
+    }
+  };
+
+  const login = async (user) => {
+    try {
+      const response = await fetch('/api/session', {
+        method: 'POST',
+        body: new URLSearchParams(`email=${encodeURIComponent(user.email)}&password=${encodeURIComponent(DEFAULT_PASSWORD)}`),
+      });
+      if (response.ok) {
+        const user = await response.json();
+        generateLoginToken();
+        dispatch(sessionActions.updateUser(user));
+        navigate('/');
+      } else {
+        createNewAccount(user);
+      }
+    } catch (error) {
+      setFailed(true);
+      setPassword('');
+    }
+  };
+
+  const handleGoogleResponse = (response) => {
+    const user = jwt_decode(response.credential);
+    login(user);
+  };
+
+  useEffect(() => {
+    /* global google */
+    google.accounts.id.initialize({
+      client_id: '471415583642-v732sovkdr9k325k3gv2akb1p307le14.apps.googleusercontent.com',
+      callback: handleGoogleResponse,
+    });
+
+    google.accounts.id.renderButton(
+      document.getElementById('signInDiv'),
+      {
+        theme: 'outline',
+        size: 'large',
+        width: '336px',
+      },
+    );
+  }, []);
+
   return (
     <LoginLayout>
       <div className={classes.options}>
@@ -175,6 +270,7 @@ const LoginPage = () => {
         >
           {t('loginLogin')}
         </Button>
+        <div id="signInDiv" />
         <div className={classes.extraContainer}>
           <Button
             className={classes.registerButton}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useParams } from 'react-router-dom';
 import moment from 'moment';
 import {
   Accordion,
@@ -22,6 +23,7 @@ import useDeviceAttributes from '../common/attributes/useDeviceAttributes';
 import { useAdministrator } from '../common/util/permissions';
 import SettingsMenu from './components/SettingsMenu';
 import useCommonDeviceAttributes from '../common/attributes/useCommonDeviceAttributes';
+import useDefaultDeviceAttributes from '../common/attributes/useDefaultDeviceAttributes';
 import useFeatures from '../common/util/useFeatures';
 import { useCatch } from '../reactHelper';
 import { formatNotificationTitle } from '../common/util/formatter';
@@ -42,11 +44,29 @@ const DevicePage = () => {
   const admin = useAdministrator();
 
   const commonDeviceAttributes = useCommonDeviceAttributes(t);
+  const defaultDeviceAttributes = useDefaultDeviceAttributes(t);
   const deviceAttributes = useDeviceAttributes(t);
 
   const features = useFeatures();
 
-  const [item, setItem] = useState();
+  let defaultItem;
+
+  const { id } = useParams();
+
+  if (!id) {
+    const defaultAttributes = {};
+    // eslint-disable-next-line no-unused-vars, array-callback-return
+    Object.entries(defaultDeviceAttributes).map(([key, value]) => {
+      defaultAttributes[key] = '';
+    });
+    defaultItem = {
+      attributes: {
+        ...defaultAttributes,
+      },
+    };
+  }
+
+  const [item, setItem] = useState(defaultItem);
 
   const handleFiles = useCatch(async (files) => {
     if (files.length > 0) {
@@ -136,7 +156,7 @@ const DevicePage = () => {
                 label={t('userExpirationTime')}
                 type="date"
                 value={(item.expirationTime && moment(item.expirationTime).locale('en').format(moment.HTML5_FMT.DATE)) || '2099-01-01'}
-                onChange={(e) => setItem({ ...item, expirationTime: moment(e.target.value, moment.HTML5_FMT.DATE).format() })}
+                onChange={(e) => setItem({ ...item, expirationTime: moment(e.target.value, moment.HTML5_FMT.DATE).locale('en').format() })}
                 disabled={!admin}
               />
               <FormControlLabel
@@ -167,7 +187,7 @@ const DevicePage = () => {
           <EditAttributesAccordion
             attributes={item.attributes}
             setAttributes={(attributes) => setItem({ ...item, attributes })}
-            definitions={{ ...commonDeviceAttributes, ...deviceAttributes }}
+            definitions={{ ...defaultDeviceAttributes, ...commonDeviceAttributes, ...deviceAttributes }}
           />
           {item.id && (
             <Accordion>

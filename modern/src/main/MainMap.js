@@ -18,14 +18,19 @@ import MapGeocoder from '../map/geocoder/MapGeocoder';
 import MapScale from '../map/MapScale';
 import MapNotification from '../map/notification/MapNotification';
 import useFeatures from '../common/util/useFeatures';
+import PoiControl from '../map/poi/PoiControl';
+import PoiPins from '../map/poi/PoiPins';
+import { useAdministrator } from '../common/util/permissions';
 
 const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
+  const admin = useAdministrator();
   const theme = useTheme();
   const dispatch = useDispatch();
 
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
 
   const eventsAvailable = useSelector((state) => !!state.events.items.length);
+  const showPOI = useSelector((state) => !!state.session.showPOI);
 
   const features = useFeatures();
 
@@ -49,6 +54,8 @@ const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
         <MapDefaultCamera />
         <MapSelectedDevice />
         <PoiMap />
+        {admin && <PoiControl />}
+        {admin && showPOI && <PoiPins />}
       </MapView>
       <MapScale />
       <MapCurrentLocation />

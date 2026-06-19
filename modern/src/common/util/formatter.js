@@ -103,6 +103,22 @@ export const getStatusColor = (status) => {
   }
 };
 
+export const getStatusColorByPosition = (position) => {
+  const { ignition, motion } = position.attributes;
+
+  let color = 'neutral';
+
+  if (motion && ignition) {
+    color = 'positive';
+  } else if (ignition) {
+    color = 'blue';
+  } else {
+    color = 'negative';
+  }
+
+  return color;
+};
+
 export const getBatteryStatus = (batteryLevel) => {
   if (batteryLevel >= 70) {
     return 'positive';

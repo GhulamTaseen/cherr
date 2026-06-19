@@ -51,6 +51,12 @@ const ReportsMenu = () => {
           selected={location.pathname === '/reports/trip'}
         />
         <MenuItem
+          title="Travel Report"
+          link="/reports/travel"
+          icon={<PlayCircleFilledIcon />}
+          selected={location.pathname === '/reports/travel'}
+        />
+        <MenuItem
           title={t('reportStops')}
           link="/reports/stop"
           icon={<PauseCircleFilledIcon />}
@@ -83,6 +89,12 @@ const ReportsMenu = () => {
               link="/reports/statistics"
               icon={<BarChartIcon />}
               selected={location.pathname === '/reports/statistics'}
+            />
+            <MenuItem
+              title="Notifications"
+              link="/reports/notifications"
+              icon={<NotificationsActiveIcon />}
+              selected={location.pathname === '/reports/notifications'}
             />
           </List>
         </>

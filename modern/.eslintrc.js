@@ -6,10 +6,14 @@ module.exports = {
   plugins: [
     'react',
   ],
+  env: {
+    browser: true,
+  },
   ignorePatterns: ['service-worker.js', 'serviceWorkerRegistration.js', 'switcher.js'],
   rules: {
     'max-len': [0],
     'no-shadow': [0],
+    'linebreak-style': [0],
     'no-return-assign': [0],
     'no-param-reassign': [0],
     'no-prototype-builtins': [0],

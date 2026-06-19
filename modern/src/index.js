@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { CssBaseline, ThemeProvider, StyledEngineProvider } from '@mui/material';
+import { SnackbarProvider } from 'notistack';
 import store from './store';
 import { LocalizationProvider } from './common/components/LocalizationProvider';
 import ErrorHandler from './common/components/ErrorHandler';
@@ -18,6 +19,7 @@ import ErrorBoundary from './ErrorBoundary';
 preloadImages();
 
 const root = createRoot(document.getElementById('root'));
+
 root.render(
   <ErrorBoundary>
     <Provider store={store}>
@@ -27,7 +29,9 @@ root.render(
             <CssBaseline />
             <ServerProvider>
               <BrowserRouter>
-                <Navigation />
+                <SnackbarProvider maxSnack={15}>
+                  <Navigation />
+                </SnackbarProvider>
               </BrowserRouter>
             </ServerProvider>
             <ErrorHandler />

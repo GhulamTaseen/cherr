@@ -13,7 +13,9 @@ import PauseIcon from '@mui/icons-material/Pause';
 import FastForwardIcon from '@mui/icons-material/FastForward';
 import FastRewindIcon from '@mui/icons-material/FastRewind';
 import { useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import moment from 'moment';
+import { replayActions } from '../store';
 import MapView from '../map/core/MapView';
 import MapRoutePath from '../map/MapRoutePath';
 import MapRoutePoints from '../map/MapRoutePoints';
@@ -26,6 +28,7 @@ import MapCamera from '../map/MapCamera';
 import MapGeofence from '../map/MapGeofence';
 import StatusCard from '../common/components/StatusCard';
 import { usePreference } from '../common/util/preferences';
+import ReplaySummary from './ReplaySummary';
 
 const useStyles = makeStyles((theme) => ({
   root: {
@@ -77,15 +80,17 @@ const useStyles = makeStyles((theme) => ({
 }));
 
 const ReplayPage = () => {
+  const dispatch = useDispatch();
   const t = useTranslation();
   const classes = useStyles();
   const navigate = useNavigate();
   const timerRef = useRef();
+  const timeRef = useRef(new Date());
 
   const hours12 = usePreference('twelveHourFormat');
 
   const defaultDeviceId = useSelector((state) => state.devices.selectedId);
-
+  const replayDuration = useSelector((state) => state.replay.duration);
   const [positions, setPositions] = useState([]);
   const [index, setIndex] = useState(0);
   const [selectedDeviceId, setSelectedDeviceId] = useState(defaultDeviceId);
@@ -108,6 +113,9 @@ const ReplayPage = () => {
   useEffect(() => {
     if (playing && positions.length > 0) {
       timerRef.current = setInterval(() => {
+        const now = new Date();
+        // console.log(now.getTime() - timeRef.current.getTime());
+        timeRef.current = now;
         setIndex((index) => index + 1);
       }, 500);
     } else {
@@ -157,6 +165,21 @@ const ReplayPage = () => {
     window.location.assign(`/api/positions/kml?${query.toString()}`);
   };
 
+  useEffect(() => {
+    if (replayDuration === 'today') {
+      const selectedFrom = moment().startOf('day');
+      const selectedTo = moment().endOf('day');
+      handleSubmit({
+        deviceId: defaultDeviceId,
+        from: selectedFrom.toISOString(),
+        to: selectedTo.toISOString(),
+      });
+    }
+    return () => {
+      dispatch(replayActions.reset());
+    };
+  }, []);
+
   return (
     <div className={classes.root}>
       <MapView>
@@ -187,37 +210,68 @@ const ReplayPage = () => {
             )}
           </Toolbar>
         </Paper>
-        <Paper className={classes.content} square>
-          {!expanded ? (
-            <>
-              <Typography variant="subtitle1" align="center">{deviceName}</Typography>
-              <Slider
-                className={classes.slider}
-                max={positions.length - 1}
-                step={null}
-                marks={positions.map((_, index) => ({ value: index }))}
-                value={index}
-                onChange={(_, index) => setIndex(index)}
-              />
-              <div className={classes.controls}>
-                {`${index + 1}/${positions.length}`}
-                <IconButton onClick={() => setIndex((index) => index - 1)} disabled={playing || index <= 0}>
-                  <FastRewindIcon />
-                </IconButton>
-                <IconButton onClick={() => setPlaying(!playing)} disabled={index >= positions.length - 1}>
-                  {playing ? <PauseIcon /> : <PlayArrowIcon /> }
-                </IconButton>
-                <IconButton onClick={() => setIndex((index) => index + 1)} disabled={playing || index >= positions.length - 1}>
-                  <FastForwardIcon />
-                </IconButton>
-                {formatTime(positions[index].fixTime, 'seconds', hours12)}
-              </div>
-            </>
-          ) : (
-            <ReportFilter handleSubmit={handleSubmit} fullScreen showOnly />
-          )}
-        </Paper>
+        {replayDuration !== 'today' && (
+          <Paper className={classes.content} square>
+            {!expanded ? (
+              <>
+                <Typography variant="subtitle1" align="center">{deviceName}</Typography>
+                <Slider
+                  className={classes.slider}
+                  max={positions.length - 1}
+                  step={null}
+                  marks={positions.map((_, index) => ({ value: index }))}
+                  value={index}
+                  onChange={(_, index) => setIndex(index)}
+                />
+                <div className={classes.controls}>
+                  {`${index + 1}/${positions.length}`}
+                  <IconButton onClick={() => setIndex((index) => index - 1)} disabled={playing || index <= 0}>
+                    <FastRewindIcon />
+                  </IconButton>
+                  <IconButton onClick={() => setPlaying(!playing)} disabled={index >= positions.length - 1}>
+                    {playing ? <PauseIcon /> : <PlayArrowIcon />}
+                  </IconButton>
+                  <IconButton onClick={() => setIndex((index) => index + 1)} disabled={playing || index >= positions.length - 1}>
+                    <FastForwardIcon />
+                  </IconButton>
+                  {formatTime(positions[index].fixTime, 'seconds', hours12)}
+                </div>
+              </>
+            ) : (
+              <ReportFilter handleSubmit={handleSubmit} fullScreen showOnly />
+            )}
+          </Paper>
+        )}
+
+        {replayDuration === 'today' && !expanded && (
+          <Paper className={classes.content} square>
+            <Typography variant="subtitle1" align="center">{deviceName}</Typography>
+            <Slider
+              className={classes.slider}
+              max={positions.length - 1}
+              step={null}
+              marks={positions.map((_, index) => ({ value: index }))}
+              value={index}
+              onChange={(_, index) => setIndex(index)}
+            />
+            <div className={classes.controls}>
+              {`${index + 1}/${positions.length}`}
+              <IconButton onClick={() => setIndex((index) => index - 1)} disabled={playing || index <= 0}>
+                <FastRewindIcon />
+              </IconButton>
+              <IconButton onClick={() => setPlaying(!playing)} disabled={index >= positions.length - 1}>
+                {playing ? <PauseIcon /> : <PlayArrowIcon />}
+              </IconButton>
+              <IconButton onClick={() => setIndex((index) => index + 1)} disabled={playing || index >= positions.length - 1}>
+                <FastForwardIcon />
+              </IconButton>
+              {formatTime(positions[index].fixTime, 'seconds', hours12)}
+            </div>
+          </Paper>
+        )}
+
       </div>
+      <ReplaySummary />
       {showCard && index < positions.length && (
         <StatusCard
           deviceId={selectedDeviceId}

@@ -3,6 +3,7 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { errorsReducer as errors } from './errors';
 import { sessionReducer as session } from './session';
 import { devicesReducer as devices } from './devices';
+import { replayReducer as replay } from './replay';
 import { eventsReducer as events } from './events';
 import { geofencesReducer as geofences } from './geofences';
 import { groupsReducer as groups } from './groups';
@@ -15,6 +16,7 @@ const reducer = combineReducers({
   errors,
   session,
   devices,
+  replay,
   events,
   geofences,
   groups,
@@ -26,6 +28,7 @@ const reducer = combineReducers({
 export { errorsActions } from './errors';
 export { sessionActions } from './session';
 export { devicesActions } from './devices';
+export { replayActions } from './replay';
 export { eventsActions } from './events';
 export { geofencesActions } from './geofences';
 export { groupsActions } from './groups';

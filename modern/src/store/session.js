@@ -8,6 +8,7 @@ const { reducer, actions } = createSlice({
     socket: null,
     positions: {},
     history: {},
+    showPOI: false,
   },
   reducers: {
     updateServer(state, action) {
@@ -34,6 +35,9 @@ const { reducer, actions } = createSlice({
           state.history = {};
         }
       });
+    },
+    toggleShowPOI(state) {
+      state.showPOI = !state.showPOI;
     },
   },
 });

@@ -1,38 +1,43 @@
-import React, { useEffect, useRef, useState } from 'react';
+/* eslint-disable prefer-template */
+import React, { useRef } from 'react';
 import { useDispatch, useSelector, connect } from 'react-redux';
-import { Snackbar } from '@mui/material';
+import { IconButton } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import moment from 'moment';
 
+import { useSnackbar } from 'notistack';
 import { devicesActions, sessionActions } from './store';
 import { useEffectAsync } from './reactHelper';
-import { useTranslation } from './common/components/LocalizationProvider';
-import { snackBarDurationLongMs } from './common/util/duration';
+// import { useTranslation } from './common/components/LocalizationProvider';
+// import { snackBarDurationLongMs } from './common/util/duration';
 
 import alarm from './resources/alarm.mp3';
 import { eventsActions } from './store/events';
 import useFeatures from './common/util/useFeatures';
-import { useAttributePreference } from './common/util/preferences';
+// import { useAttributePreference } from './common/util/preferences';
 
 const logoutCode = 4000;
 
 const SocketController = () => {
   const dispatch = useDispatch();
-  const t = useTranslation();
+  // const t = useTranslation();
 
   const authenticated = useSelector((state) => !!state.session.user);
-  const devices = useSelector((state) => state.devices.items);
-
   const socketRef = useRef();
+  const { enqueueSnackbar, closeSnackbar } = useSnackbar();
 
-  const [events, setEvents] = useState([]);
-  const [notifications, setNotifications] = useState([]);
-
-  const soundEvents = useAttributePreference('soundEvents', '');
-  const soundAlarms = useAttributePreference('soundAlarms', 'sos');
+  // const soundEvents = useAttributePreference('soundEvents', '');
+  // const soundAlarms = useAttributePreference('soundAlarms', 'sos');
 
   const features = useFeatures();
 
+  const vertical = 'top';
+  const horizontal = 'center';
+
   const connectSocket = () => {
+    // eslint-disable-next-line no-undef
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    // eslint-disable-next-line no-undef
     const socket = new WebSocket(`${protocol}//${window.location.host}/api/socket`);
     socketRef.current = socket;
 
@@ -72,20 +77,74 @@ const SocketController = () => {
       if (data.events) {
         if (!features.disableEvents) {
           dispatch(eventsActions.add(data.events));
+          // eslint-disable-next-line array-callback-return
+          data.events.map((event) => {
+            enqueueSnackbar(event.attributes.message, {
+              // eslint-disable-next-line react/no-unstable-nested-components
+              action: (key) => (
+                <IconButton size="small" color="inherit" onClick={() => closeSnackbar(key)}>
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              ),
+              anchorOrigin: { horizontal, vertical },
+              variant: 'error',
+              persist: true,
+            });
+          });
+          new Audio(alarm).play();
         }
-        setEvents(data.events);
       }
     };
   };
+
+  const splitAndCleanList = (list) => list && list.split(',').filter((val) => val.trim() !== '');
+
+  const isSentByWebToCompany = (event) => {
+    const channels = splitAndCleanList(event.attributes.sentBy);
+    if (channels && channels.includes('web')) {
+      const users = splitAndCleanList(event.attributes.sentTo);
+      if (users) {
+        if (users.includes('admin') || users.includes('Manager') || users.includes('Operator')) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  function loadEvents(devices) {
+    const ids = Object.values(devices).map((device) => device.id);
+
+    const from = moment().startOf('day');
+    const to = moment().endOf('day');
+
+    fetch(`/api/events/alarms?from=${from.toISOString()}&to=${to.toISOString()}`, {
+      headers: { Accept: 'application/json' },
+    }).then((response) => response.json()).then((data) => {
+      if (data.length) {
+        const alerts = [];
+        data.forEach((event) => {
+          if (ids.includes(event.deviceId) && isSentByWebToCompany(event)) {
+            alerts.push(event);
+          }
+        });
+        alerts.sort((a, b) => a.id - b.id);
+        dispatch(eventsActions.addAll(alerts));
+      }
+    });
+  }
 
   useEffectAsync(async () => {
     if (authenticated) {
       const response = await fetch('/api/devices');
       if (response.ok) {
-        dispatch(devicesActions.refresh(await response.json()));
+        const devices = await response.json();
+        dispatch(devicesActions.refresh(devices));
+        loadEvents(devices);
       } else {
         throw Error(await response.text());
       }
+
       connectSocket();
       return () => {
         const socket = socketRef.current;
@@ -97,34 +156,9 @@ const SocketController = () => {
     return null;
   }, [authenticated]);
 
-  useEffect(() => {
-    setNotifications(events.map((event) => ({
-      id: event.id,
-      message: event.attributes.message,
-      show: true,
-    })));
-  }, [events, devices, t]);
-
-  useEffect(() => {
-    events.forEach((event) => {
-      if (soundEvents.includes(event.type) || (event.type === 'alarm' && soundAlarms.includes(event.attributes.alarm))) {
-        new Audio(alarm).play();
-      }
-    });
-  }, [events, soundEvents, soundAlarms]);
-
   return (
-    <>
-      {notifications.map((notification) => (
-        <Snackbar
-          key={notification.id}
-          open={notification.show}
-          message={notification.message}
-          autoHideDuration={snackBarDurationLongMs}
-          onClose={() => setEvents(events.filter((e) => e.id !== notification.id))}
-        />
-      ))}
-    </>
+    // eslint-disable-next-line react/jsx-no-useless-fragment
+    <></>
   );
 };
 

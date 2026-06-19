@@ -15,6 +15,11 @@ const { reducer, actions } = createSlice({
     deleteAll(state) {
       state.items = [];
     },
+    addAll(state, action) {
+      action.payload.forEach((event) => {
+        state.items.unshift(event);
+      });
+    },
   },
 });
 

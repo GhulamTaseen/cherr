@@ -17,8 +17,10 @@ import GroupPage from './settings/GroupPage';
 import PositionPage from './other/PositionPage';
 import NetworkPage from './other/NetworkPage';
 import EventReportPage from './reports/EventReportPage';
+import NotificationsReportPage from './reports/NotificationsReportPage';
 import ReplayPage from './other/ReplayPage';
 import TripReportPage from './reports/TripReportPage';
+import TravelReportPage from './reports/TravelReportPage';
 import StopReportPage from './reports/StopReportPage';
 import SummaryReportPage from './reports/SummaryReportPage';
 import ChartReportPage from './reports/ChartReportPage';
@@ -140,11 +142,13 @@ const Navigation = () => {
         <Route path="reports">
           <Route path="chart" element={<ChartReportPage />} />
           <Route path="event" element={<EventReportPage />} />
+          <Route path="notifications" element={<NotificationsReportPage />} />
           <Route path="route" element={<RouteReportPage />} />
           <Route path="statistics" element={<StatisticsPage />} />
           <Route path="stop" element={<StopReportPage />} />
           <Route path="summary" element={<SummaryReportPage />} />
           <Route path="trip" element={<TripReportPage />} />
+          <Route path="travel" element={<TravelReportPage />} />
         </Route>
       </Route>
     </Routes>
