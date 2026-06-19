@@ -7,6 +7,18 @@ web/app.min.js
 web/theme
 web/modern
 web/lib
+
+
+
+
+
+
+
+
+
+
+
+
 sencha-error-*
 node_modules
 
